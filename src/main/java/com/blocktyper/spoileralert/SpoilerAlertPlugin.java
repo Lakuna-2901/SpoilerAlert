@@ -88,13 +88,11 @@ public class SpoilerAlertPlugin extends JavaPlugin {
     private void registerRecipes() {
         ItemStack coarseSalt = recipeItem(Material.SUGAR, "coarse-salt", "Coarse Salt", 4);
         ShapedRecipe salt = new ShapedRecipe(key("coarse_salt"), coarseSalt);
-        salt.shape("AWA", "ACA", "ASA");
-        salt.setIngredient('A', Material.AIR); salt.setIngredient('W', Material.WATER_BUCKET);
+        salt.shape(" W ", " C ", " S "); salt.setIngredient('W', Material.WATER_BUCKET);
         salt.setIngredient('C', Material.COAL); salt.setIngredient('S', Material.SAND);
         Bukkit.addRecipe(salt);
         ShapedRecipe candy = new ShapedRecipe(key("candy_apple"), recipeItem(Material.APPLE, "candy-apple", "Candy Apple", 1));
-        candy.shape("RSR", "SAS", "RTR");
-        candy.setIngredient('R', Material.AIR); candy.setIngredient('S', Material.SUGAR);
+        candy.shape(" S ", "SAS", " T "); candy.setIngredient('S', Material.SUGAR);
         candy.setIngredient('A', Material.APPLE); candy.setIngredient('T', Material.STICK);
         Bukkit.addRecipe(candy);
         ItemStack saltOne = recipeItem(Material.SUGAR, "coarse-salt", "Coarse Salt", 1);
@@ -107,8 +105,7 @@ public class SpoilerAlertPlugin extends JavaPlugin {
         for (Object[] s : salted) {
             ShapedRecipe r = new ShapedRecipe(key(((String) s[0]).replace('-', '_')),
                     recipeItem((Material) s[1], (String) s[0], (String) s[2], 1));
-            r.shape("ASA", "SBS", "ASA");
-            r.setIngredient('A', Material.AIR);
+            r.shape(" S ", "SBS", " S ");
             r.setIngredient('S', new RecipeChoice.ExactChoice(saltOne));
             r.setIngredient('B', (Material) s[1]);
             Bukkit.addRecipe(r);
