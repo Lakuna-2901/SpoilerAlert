@@ -29,11 +29,8 @@ import com.blocktyper.spoileralert.PerishableBlock;
 import com.blocktyper.spoileralert.PerishableBlockRepo;
 import com.blocktyper.spoileralert.SpoilerAlertCalendar;
 import com.blocktyper.spoileralert.SpoilerAlertPlugin;
-import com.blocktyper.v1_16_5.helpers.InvisHelper;
-import com.blocktyper.v1_16_5.nbt.NBTItem;
-import com.blocktyper.v1_16_5.recipes.translation.ContinuousTranslationListener;
 
-public abstract class SpoilerAlertListenerBase extends ContinuousTranslationListener {
+public abstract class SpoilerAlertListenerBase implements org.bukkit.event.Listener {
 
 	public static final int DEFAULT_LIFE_SPAN_IN_DAYS = 7;
 	public static final String DATA_KEY_SPOILER_ALERT_PERISHABLE_BLOCKS = "DATA_KEY_SPOILER_ALERT_PERISHABLE_BLOCKS";
@@ -48,12 +45,39 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 	protected static PerishableBlockRepo perishableBlockRepo;
 
 	protected SpoilerAlertPlugin spoilerAlertPlugin;
+	protected SpoilerAlertPlugin plugin;
 
 	public SpoilerAlertListenerBase(SpoilerAlertPlugin plugin) {
-		super(plugin);
 		this.spoilerAlertPlugin = plugin;
+		this.plugin = plugin;
+		org.bukkit.Bukkit.getPluginManager().registerEvents(this, plugin);
 		initPerishableBlockRepo();
 	}
+
+    protected org.bukkit.configuration.file.FileConfiguration getConfig() { return spoilerAlertPlugin.getConfig(); }
+    protected String getLocalizedMessage(String key, HumanEntity player) { return spoilerAlertPlugin.getLocalizedMessage(key, player); }
+    protected SpoilerAlertPlugin.PlayerHelper getPlayerHelper() { return spoilerAlertPlugin.getPlayerHelper(); }
+    protected boolean continuousTranslationEnabled() { return false; }
+    protected ItemStack convertItemStackLanguage(ItemStack item, Player player) { return item; }
+    // PersistentDataContainer replacements for the framework NBTItem/InvisHelper
+    protected String pdcGet(ItemStack item, String key) {
+        if (item == null || !item.hasItemMeta()) return null;
+        return item.getItemMeta().getPersistentDataContainer()
+            .get(spoilerAlertPlugin.key(key), org.bukkit.persistence.PersistentDataType.STRING);
+    }
+    protected boolean pdcHas(ItemStack item, String key) { return pdcGet(item, key) != null; }
+    protected ItemStack pdcSet(ItemStack item, String key, String value) {
+        ItemMeta meta = item.getItemMeta();
+        meta.getPersistentDataContainer().set(spoilerAlertPlugin.key(key), org.bukkit.persistence.PersistentDataType.STRING, value);
+        item.setItemMeta(meta);
+        return item;
+    }
+    protected static String toInvisible(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : s.toCharArray()) sb.append('\u00a7').append(c);
+        return sb.toString();
+    }
+    protected static String toVisible(String s) { return s == null ? null : s.replaceAll("\u00a7.", ""); }
 
 	/*
 	 * SET EXPIRATION DATE
@@ -69,11 +93,11 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 
 		Optional<String> lifeSpan = null;
 
-		NBTItem nbtItemForExistingCheck = new NBTItem(itemStack);
+		
 
-		if (nbtItemForExistingCheck.hasKey(SpoilerAlertPlugin.RECIPES_KEY)) {
+		if (pdcHas(itemStack, SpoilerAlertPlugin.RECIPES_KEY)) {
 			lifeSpan = getConfig().getStringList(ConfigKeyEnum.RECIPE_LIFE_SPANS.getKey()).stream()
-					.filter(l -> l.contains(nbtItemForExistingCheck.getString(SpoilerAlertPlugin.RECIPES_KEY)))
+					.filter(l -> l.contains(pdcGet(itemStack, SpoilerAlertPlugin.RECIPES_KEY)))
 					.findFirst();
 		}
 
@@ -94,9 +118,9 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 			expectedDateType = NBT_VALUE_SPOILER_ALERT_REAL_DATE_TYPE;
 		}
 
-		String dateType = nbtItemForExistingCheck.getString(NBT_SPOILER_ALERT_DATE_TYPE);
+		String dateType = pdcGet(itemStack, NBT_SPOILER_ALERT_DATE_TYPE);
 
-		if (!nbtItemForExistingCheck.hasKey(NBT_SPOILER_ALERT_EXPIRATION_DATE) || !expectedDateType.equals(dateType)) {
+		if (!pdcHas(itemStack, NBT_SPOILER_ALERT_EXPIRATION_DATE) || !expectedDateType.equals(dateType)) {
 			return getItemWithNbtTagExpirationDate(player, itemStack, itemMeta, lore, daysExpired, lifeSpan.get());
 		}else if(getConfig().getBoolean(ConfigKeyEnum.USE_LORE.getKey(), true)){
 			// Language conversion
@@ -108,7 +132,7 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 				lore = new ArrayList<>();
 
 			try {
-				String expirationDateNbtString = nbtItemForExistingCheck.getString(NBT_SPOILER_ALERT_EXPIRATION_DATE);
+				String expirationDateNbtString = pdcGet(itemStack, NBT_SPOILER_ALERT_EXPIRATION_DATE);
 				Date existingExpirationDate = getDateFromNbtString(expirationDateNbtString);
 				String formattedExpirationDate = getStringfromDate(existingExpirationDate, player);
 				daysExpired = getDaysExpired(expirationDateNbtString, world);
@@ -125,7 +149,7 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 	}
 
 	private boolean loreLineContainsInvisExpirationDatePrefix(String loreLine) {
-		return loreLine != null && InvisHelper.convertToVisibleString(loreLine)
+		return loreLine != null && toVisible(loreLine)
 				.contains(INVISIBLE_PREFIX_SPOILER_ALERT_EXPIRATION_DATE);
 	}
 	
@@ -185,14 +209,13 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 			itemStack.setItemMeta(itemMeta);
 		}
 
-		NBTItem nbtItem = new NBTItem(itemStack);
-		nbtItem.setString(NBT_SPOILER_ALERT_EXPIRATION_DATE, expirationData.expDateAsNbtString);
-		nbtItem.setString(NBT_SPOILER_ALERT_DATE_TYPE, expirationData.dateType);
-		return nbtItem.getItem();
+		pdcSet(itemStack, NBT_SPOILER_ALERT_EXPIRATION_DATE, expirationData.expDateAsNbtString);
+		pdcSet(itemStack, NBT_SPOILER_ALERT_DATE_TYPE, expirationData.dateType);
+		return itemStack;
 	}
 
 	private String getExpirationDateLoreLine(HumanEntity player, String formattedDateString) {
-		String invis = InvisHelper.convertToInvisibleString(INVISIBLE_PREFIX_SPOILER_ALERT_EXPIRATION_DATE);
+		String invis = toInvisible(INVISIBLE_PREFIX_SPOILER_ALERT_EXPIRATION_DATE);
 		String expirationDateText = getLocalizedMessage(LocalizedMessageEnum.EXPIRATION_DATE.getKey(), player);
 		String loreFormat = "{0}{1}: {2}";
 		String loreLine = new MessageFormat(loreFormat)
@@ -319,14 +342,12 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 			return null;
 		}
 
-		NBTItem nbtItem = new NBTItem(itemStack);
-		return nbtItem.getString(NBT_SPOILER_ALERT_EXPIRATION_DATE);
+		return pdcGet(itemStack, NBT_SPOILER_ALERT_EXPIRATION_DATE);
 	}
 
 	protected void initPerishableBlockRepo() {
 		if (perishableBlockRepo == null) {
-			perishableBlockRepo = getTypeData(DATA_KEY_SPOILER_ALERT_PERISHABLE_BLOCKS,
-					PerishableBlockRepo.class);
+			perishableBlockRepo = spoilerAlertPlugin.loadPerishableBlockRepo();
 
 			if (perishableBlockRepo == null || perishableBlockRepo.getMap() == null) {
 				perishableBlockRepo = new PerishableBlockRepo();
@@ -337,7 +358,7 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 	}
 
 	protected void updatePerishableBlockRepo() {
-		setData(DATA_KEY_SPOILER_ALERT_PERISHABLE_BLOCKS, perishableBlockRepo, true);
+		spoilerAlertPlugin.savePerishableBlockRepo(perishableBlockRepo);
 	}
 
 	protected PerishableBlock createPerishableBlock(Block block, SpoilerAlertCalendar expirationDate) {
@@ -395,7 +416,7 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 
 		if (getConfig().getBoolean(ConfigKeyEnum.CONFUSION_ENABLED.getKey(), true)) {
 			player.addPotionEffect(
-					new PotionEffect(PotionEffectType.CONFUSION, buffDuration.intValue() * 20, buffMagnitude));
+					new PotionEffect(PotionEffectType.NAUSEA, buffDuration.intValue() * 20, buffMagnitude));
 		}
 
 		if (getConfig().getBoolean(ConfigKeyEnum.DECREASE_FOOD_LEVEL_ENABLED.getKey(), true)) {
@@ -426,7 +447,7 @@ public abstract class SpoilerAlertListenerBase extends ContinuousTranslationList
 					buffDuration = buffDuration / 2;
 				}
 				player.addPotionEffect(
-						new PotionEffect(PotionEffectType.HARM, buffDuration.intValue() * 20, harmMagnifier));
+						new PotionEffect(PotionEffectType.INSTANT_DAMAGE, buffDuration.intValue() * 20, harmMagnifier));
 			}
 		}
 	}

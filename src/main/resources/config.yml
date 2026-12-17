@@ -50,33 +50,33 @@ spoileralert-shelf-life:
   - BROWN_MUSHROOM=10
   - CAKE=14
   - CARROT=7
-  - CARROT_ITEM=7
+  - CARROT=7
   - CHORUS_FRUIT=5
   - COOKED_BEEF=7
   - COOKED_CHICKEN=7
-  - COOKED_FISH=7
+  - COOKED_COD=7
   - COOKED_MUTTON=7
   - COOKED_RABBIT=7
   - COOKIE=14
-  - CROPS=21
+  - WHEAT=21
   - EGG=10
-  - GRILLED_PORK=7
+  - COOKED_PORKCHOPCHOP=7
   - MILK_BUCKET=14
-  - MELON=7
-  - MELON_BLOCK=7
-  - MUSHROOM_SOUP=5
+  - MELON_SLICE=7
+  - MELON_SLICE=7
+  - MUSHROOM_STEW=5
   - MUTTON=2
-  - PORK=2
+  - PORKCHOP=2
   - POTATO=21
-  - POTATO_ITEM=21
+  - POTATO=21
   - PUMPKIN=7
   - PUMPKIN_PIE=7
   - RABBIT_STEW=7
-  - RAW_BEEF=2
-  - RAW_CHICKEN=2
-  - RAW_FISH=2
+  - BEEF=2
+  - CHICKEN=2
+  - COD=2
   - RED_MUSHROOM=10
-  - SPECKLED_MELON=7
+  - GLISTERING_MELON_SLICE_SLICE=7
   - WHEAT=21
 
 
@@ -197,9 +197,9 @@ recipe.salted-pork.rows:
   - ASA
 recipe.salted-pork.mats: 
   - A=AIR
-  - P=GRILLED_PORK
+  - P=COOKED_PORKCHOP
   - S=SUGAR
-recipe.salted-pork.output: GRILLED_PORK
+recipe.salted-pork.output: COOKED_PORKCHOP
 recipe.salted-pork.item-has-nbt-key: 
   - 1=coarse-salt
   - 3=coarse-salt
@@ -226,9 +226,9 @@ recipe.salted-fish.rows:
   - ASA
 recipe.salted-fish.mats: 
   - A=AIR
-  - F=COOKED_FISH
+  - F=COOKED_COD
   - S=SUGAR
-recipe.salted-fish.output: COOKED_FISH
+recipe.salted-fish.output: COOKED_COD
 recipe.salted-fish.item-has-nbt-key: 
   - 1=coarse-salt
   - 3=coarse-salt

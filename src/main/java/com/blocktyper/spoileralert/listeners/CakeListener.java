@@ -24,7 +24,7 @@ public class CakeListener extends SpoilerAlertListenerBase {
 	 */
 	@EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
 	public void onPlayerInteract(PlayerInteractEvent event) {
-		if (!event.getClickedBlock().getType().equals(Material.CAKE_BLOCK)) {
+		if (!event.getClickedBlock().getType().equals(Material.CAKE)) {
 			return;
 		}
 

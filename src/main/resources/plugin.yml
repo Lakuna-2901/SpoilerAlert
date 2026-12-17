@@ -1,14 +1,14 @@
 name: SpoilerAlert
-version: 1.1.5
-main:  com.blocktyper.spoileralert.SpoilerAlertPlugin
+version: ${project.version}
+main: com.blocktyper.spoileralert.SpoilerAlertPlugin
 author: spaarkimus
 website: blocktyper.com
-database: false
 description: Does this smell weird to you?
+api-version: '1.21'
 commands:
-  spoil-date: 
+  spoil-date:
     description: Displays date
-  spoil-hunger: 
+  spoil-hunger:
     description: OP only. Cuts hunger level in half.
-  spoil-day: 
-    description: OP only. Ads or substracts days.
+  spoil-day:
+    description: OP only. Adds or subtracts days.
